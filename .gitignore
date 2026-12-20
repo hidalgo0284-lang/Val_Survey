@@ -1,0 +1,29 @@
+# Python / entorno
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Compilación PyInstaller
+build/
+dist/
+*.zip
+selftest_out/
+
+# Datos y resultados: NUNCA subir información de la mina al repositorio
+datos/*
+!datos/LEEME.txt
+salida*/
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.pdf
+Reporte_*.html
+
+# Sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
