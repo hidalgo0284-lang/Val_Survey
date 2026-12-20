@@ -1,0 +1,4 @@
+# Dependencias adicionales para compilar el .exe y correr las pruebas
+-r requirements.txt
+pyinstaller>=6.6
+pytest>=8
