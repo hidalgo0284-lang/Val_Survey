@@ -1,0 +1,67 @@
+name: Compilar SURVEY·3D para Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]          # al crear un tag v1.0.0 se publica un Release con el .zip
+  pull_request:
+  workflow_dispatch:      # botón "Run workflow" en la pestaña Actions
+
+permissions:
+  contents: write
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependencias del motor
+        run: pip install "pandas>=2,<3" "numpy>=1.24,<3" openpyxl xlrd matplotlib pytest
+      - name: Pruebas
+        run: pytest -q
+
+  windows-exe:
+    needs: pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-build.txt
+      - name: Compilar con PyInstaller
+        run: pyinstaller --noconfirm --clean Survey3D.spec
+      - name: Auto-prueba del ejecutable
+        shell: pwsh
+        run: |
+          $out = Join-Path $pwd "selftest_out"
+          $p = Start-Process -FilePath "dist\Survey3D\Survey3D.exe" -ArgumentList "--selftest", "`"$out`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$out\SELFTEST_OK.txt")) {
+            if (Test-Path "$out\SELFTEST_ERROR.txt") { Get-Content "$out\SELFTEST_ERROR.txt" }
+            throw "La auto-prueba del .exe falló (código $($p.ExitCode))"
+          }
+          Get-Content "$out\SELFTEST_OK.txt"
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
+          "ZIPNAME=Survey3D-$ver-win64.zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Compress-Archive -Path dist\Survey3D\* -DestinationPath "Survey3D-$ver-win64.zip" -Force
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: Survey3D-win64
+          path: ${{ env.ZIPNAME }}
+          retention-days: 30
+      - name: Publicar Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIPNAME }}
+          generate_release_notes: true
