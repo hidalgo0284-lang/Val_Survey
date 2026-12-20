@@ -1,0 +1,2 @@
+Coloca aquí tus archivos de trabajo (maestro, collar, programa, ZIP de survey).
+Esta carpeta está excluida de Git (.gitignore): su contenido nunca se sube a GitHub.
